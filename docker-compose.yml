@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      # 部署时改成你的域名
+      - BASE_URL=http://localhost:8080
+    # 第二阶段再打开 redis / mysql：
+    # depends_on:
+    #   - redis
+    #   - mysql
+
+  # 预留，第二阶段用：
+  # redis:
+  #   image: redis:7-alpine
+  #   ports:
+  #     - "6379:6379"
+  # mysql:
+  #   image: mysql:8
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: root
+  #     MYSQL_DATABASE: shortlink
+  #   ports:
+  #     - "3306:3306"
