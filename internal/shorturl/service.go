@@ -90,18 +90,18 @@ func (s *Service) Create(in CreateInput) (*Link, error) {
 
 // Resolve 是跳转逻辑：查到 -> 判过期 -> 点击 +1。
 func (s *Service) Resolve(code string) (*Link, error) {
-	link, err := s.store.Get(code)
-	if err != nil {
+	if _, err := s.getActiveLink(code); err != nil {
 		return nil, err
-	}
-	if link.Expired(time.Now()) {
-		return nil, ErrExpired
 	}
 	return s.store.IncrementClicks(code)
 }
 
 // Stats 只读，不计点击。
 func (s *Service) Stats(code string) (*Link, error) {
+	return s.getActiveLink(code)
+}
+
+func (s *Service) getActiveLink(code string) (*Link, error) {
 	link, err := s.store.Get(code)
 	if err != nil {
 		return nil, err
