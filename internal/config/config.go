@@ -11,6 +11,7 @@ type Config struct {
 	Port       string // 如 8080
 	BaseURL    string // 对外短链前缀，如 http://localhost:8080
 	CodeLength int    // 随机短码长度，默认 6
+	MySQLDSN   string // MySQL 数据库连接字符串
 }
 
 func Load() Config {
@@ -18,6 +19,7 @@ func Load() Config {
 		Port:       envOr("PORT", "8080"),
 		BaseURL:    envOr("BASE_URL", "http://localhost:8080"),
 		CodeLength: envIntOr("CODE_LENGTH", 6),
+		MySQLDSN:   envOr("MYSQL_DSN", "root:123456@tcp(localhost:3306)/shortlink?parseTime=true"),
 	}
 }
 
