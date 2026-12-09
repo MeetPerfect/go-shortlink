@@ -16,7 +16,7 @@ func NewMySQLStore(db *sql.DB) *MySQLStore {
 	return &MySQLStore{db: db}
 }
 
-const linkColumns = "code, url, clicks, expires_at"
+const linkColumns = "code, url, clicks, created_at, expires_at"
 
 // 查询单条记录，返回 Link 对象。
 func scanLink(row *sql.Row) (*Link, error) {
