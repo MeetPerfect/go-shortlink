@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -21,10 +22,25 @@ import (
 func main() {
 	cfg := config.Load()
 	slog.Info("starting go-shortlink", "port", cfg.Port, "base_url", cfg.BaseURL)
+	// 连接 MySQL 数据库，ping 一下确保能连上。
+	db, err := sql.Open("mysql", cfg.MySQLDSN)
+	if err != nil {
+		slog.Error("failed to open MySQL database", "error", err)
+		os.Exit(1)
+	}
+	// PingContext 里加个超时，避免数据库连不上时卡死。
+	pingCtx, cancelPing := context.WithTimeout(context.Background(), 5*time.Second)
+	if err := db.PingContext(pingCtx); err != nil {
+		cancelPing()
+		_ = db.Close()
+		slog.Error("failed to connect to MySQL", "error", err)
+		os.Exit(1)
+	}
+	cancelPing()
+	defer db.Close()
 
 	// 依赖组装：先 Store，再 Service，再 Router。
-	// 第二阶段把 NewMemoryStore 换成 MySQL/Redis 实现，main 只改这一行。
-	store := shorturl.NewMemoryStore()
+	store := shorturl.NewMySQLStore(db)
 	svc := shorturl.NewService(store, cfg.CodeLength)
 	handler := httpapi.NewRouter(svc, cfg.BaseURL)
 
