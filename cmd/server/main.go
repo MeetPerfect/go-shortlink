@@ -23,21 +23,13 @@ import (
 func main() {
 	cfg := config.Load()
 	slog.Info("starting go-shortlink", "port", cfg.Port, "base_url", cfg.BaseURL)
-<<<<<<< HEAD
 	// 连接 MySQL 数据库，ping 一下确保能连上。
-=======
-	// 连接 MySQL 数据库
->>>>>>> a2ca645 (feat: 增加redis缓存)
 	db, err := sql.Open("mysql", cfg.MySQLDSN)
 	if err != nil {
 		slog.Error("failed to open MySQL database", "error", err)
 		os.Exit(1)
 	}
-<<<<<<< HEAD
 	// PingContext 里加个超时，避免数据库连不上时卡死。
-=======
-	// PingContext 5 秒超时，避免数据库没起来就卡死。
->>>>>>> a2ca645 (feat: 增加redis缓存)
 	pingCtx, cancelPing := context.WithTimeout(context.Background(), 5*time.Second)
 	if err := db.PingContext(pingCtx); err != nil {
 		cancelPing()
