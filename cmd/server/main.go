@@ -40,6 +40,9 @@ func main() {
 	cancelPing()
 	defer db.Close()
 
+	mysqlStore := shorturl.NewMySQLStore(db)
+	var store shorturl.Store = mysqlStore
+
 	// redis 连接可选，没配置就不启用缓存。
 	redisClient := redis.NewClient(&redis.Options{
 		Addr:     cfg.RedisAddr,
@@ -47,16 +50,24 @@ func main() {
 	})
 
 	redisCtx, cancelRedis := context.WithTimeout(context.Background(), 5*time.Second)
-	if err := redisClient.Ping(redisCtx).Err(); err != nil {
-		_ = redisClient.Close()
-		slog.Warn("failed to connect to Redis, caching disabled", "error", err)
-		redisClient = nil
-	}
-	defer cancelRedis()
 
+	redisErr := redisClient.Ping(redisCtx).Err()
+	cancelRedis()
 	// 依赖组装：先 Store，再 Service，再 Router。
-	mysqlStore := shorturl.NewMySQLStore(db)
-	store := shorturl.NewRedisStore(mysqlStore, redisClient, 3*time.Minute)
+	if redisErr != nil {
+		if closeErr := redisClient.Close(); closeErr != nil {
+			slog.Error("failed to close Redis client", "error", closeErr)
+		}
+		slog.Warn("failed to connect to Redis, caching disabled", "error", redisErr)
+	} else {
+		store = shorturl.NewRedisStore(mysqlStore, redisClient, 3*time.Minute)
+		defer func() {
+			if closeErr := redisClient.Close(); closeErr != nil {
+				slog.Warn("failed to close Redis client", "error", closeErr)
+			}
+		}()
+	}
+
 	svc := shorturl.NewService(store, cfg.CodeLength)
 	handler := httpapi.NewRouter(svc, cfg.BaseURL)
 
