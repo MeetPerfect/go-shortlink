@@ -118,3 +118,15 @@ func (s *MySQLStore) IncrementClicks(code string) (*Link, error) {
 	}
 	return link, nil
 }
+
+func (s *MySQLStore) IncrementClicksBy(code string, amount int64) error {
+	if amount <= 0 {
+		return nil
+	}
+	_, err := s.db.Exec(
+		`UPDATE short_links SET clicks = clicks + ? WHERE code = ?`,
+		amount,
+		code,
+	)
+	return err
+}

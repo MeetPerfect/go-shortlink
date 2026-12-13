@@ -42,6 +42,7 @@ func main() {
 
 	mysqlStore := shorturl.NewMySQLStore(db)
 	var store shorturl.Store = mysqlStore
+	var redisStore *shorturl.RedisStore
 
 	// redis 连接可选，没配置就不启用缓存。
 	redisClient := redis.NewClient(&redis.Options{
@@ -60,10 +61,20 @@ func main() {
 		}
 		slog.Warn("failed to connect to Redis, caching disabled", "error", redisErr)
 	} else {
-		store = shorturl.NewRedisStore(mysqlStore, redisClient, 3*time.Minute)
+		redisStore = shorturl.NewRedisStore(mysqlStore, redisClient, 3*time.Minute)
+		store = redisStore
 		defer func() {
 			if closeErr := redisClient.Close(); closeErr != nil {
 				slog.Warn("failed to close Redis client", "error", closeErr)
+			}
+		}()
+		go func() {
+			ticker := time.NewTicker(time.Minute)
+			defer ticker.Stop()
+			for range ticker.C {
+				if err := redisStore.FlushClicks(context.Background()); err != nil {
+					slog.Error("failed to flush clicks to MySQL", "error", err)
+				}
 			}
 		}()
 	}
@@ -93,6 +104,14 @@ func main() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 	slog.Info("shutting down...")
+
+	if redisStore != nil {
+		flushCtx, cancelFlush := context.WithTimeout(context.Background(), 5*time.Second)
+		if err := redisStore.FlushClicks(flushCtx); err != nil {
+			slog.Error("failed to flush clicks during shutdown", "error", err)
+		}
+		cancelFlush()
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
