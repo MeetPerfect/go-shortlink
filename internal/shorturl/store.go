@@ -24,6 +24,10 @@ type Store interface {
 	IncrementClicks(code string) (*Link, error)
 }
 
+type ClickFlusher interface {
+	IncrementClicksBy(code string, amount int64) error
+}
+
 // MemoryStore 是内存实现，用 RWMutex 保证并发安全。
 // 适合练手和本地开发；重启后数据会丢，这是预期的。
 type MemoryStore struct {

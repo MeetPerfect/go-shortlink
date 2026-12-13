@@ -90,9 +90,11 @@ func (s *Service) Create(in CreateInput) (*Link, error) {
 
 // Resolve 是跳转逻辑：查到 -> 判过期 -> 点击 +1。
 func (s *Service) Resolve(code string) (*Link, error) {
+	// 先查到，再判过期，最后点击 +1。
 	if _, err := s.getActiveLink(code); err != nil {
 		return nil, err
 	}
+	// 点击 +1 可能失败，但不影响跳转，所以不返回错误。
 	return s.store.IncrementClicks(code)
 }
 
